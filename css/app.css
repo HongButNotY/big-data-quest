@@ -51,3 +51,5 @@ input.wide{width:100%;font-weight:500;font-size:16px}.row.tight{margin-top:0;fle
 @media(hover:none){.sure kbd{display:none}}
 a.slide{color:inherit;text-decoration:underline;text-underline-offset:2px}
 a.ghost{display:inline-flex;align-items:center;text-decoration:none}
+[hidden]{display:none!important}
+a.go{color:#fff;text-decoration:none;display:inline-flex;align-items:center}

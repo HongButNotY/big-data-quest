@@ -19,6 +19,7 @@ const P = {
 };
 const CK = 'bigdata-quest-ai', KK = 'bigdata-quest-aikey-';
 const DEF = { on: false, prov: 'ollama', base: {}, model: {}, remember: false, saver: true, nothink: true, auto: null, wait: { local: 300, cloud: 90 } };
+if (location.protocol === 'https:') DEF.prov = 'openai'; /* local AI rarely works from the online site */
 let C; try { C = Object.assign({}, DEF, JSON.parse(localStorage.getItem(CK) || '{}')); } catch (e) { C = Object.assign({}, DEF); }
 const saveC = () => { try { localStorage.setItem(CK, JSON.stringify(C)); } catch (e) { } };
 const prov = () => P[C.prov] || P.custom;
@@ -35,7 +36,7 @@ function ready() { if (!C.on) return 'AI marking is off.'; if (!base()) return '
 let proxy = null;
 async function hasProxy() {
  if (proxy !== null) return proxy;
- if (!/^http/.test(location.protocol)) return proxy = false;
+ if (!/^http/.test(location.protocol) || !['localhost', '127.0.0.1'].includes(location.hostname)) return proxy = false;
  try { const r = await fetch('ai-proxy/ping', { headers: { 'X-BDQ': '1' }, cache: 'no-store' }); proxy = r.ok && (await r.text()).trim() === 'bdq-proxy'; } catch (e) { proxy = false; }
  return proxy;
 }
@@ -52,7 +53,7 @@ async function call(path, body, signal) {
  if (await hasProxy()) { h['X-BDQ'] = '1'; h['X-Target'] = url; r = await fetch('ai-proxy/send', opt); }
  else {
   try { r = await fetch(url, opt); }
-  catch (e) { if (e.name === 'AbortError') throw e; throw new Error(isLocal() ? 'Cannot reach ' + base() + '. Is your local AI running? Also open the site with Start.bat, not by double-clicking index.html.' : 'The browser could not reach the service. Open the site with Start.bat and try again.'); }
+  catch (e) { if (e.name === 'AbortError') throw e; throw new Error(isLocal() ? 'Cannot reach ' + base() + '. Is your local AI running? Also open the site with Start.bat, not by double-clicking index.html.' : 'The browser could not reach the service. Check your connection and the address, or try the copy on your computer (Start.bat).'); }
  }
  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { }
  if (!r.ok) { const m = j && (j.error && (j.error.message || j.error) || j.message) || t.slice(0, 200); const err = new Error(({ 401: 'The API key was not accepted. ', 403: 'Access refused. ', 404: 'Address or model not found. ', 429: 'Too many requests, or no credit left. ' }[r.status] || '') + '(' + r.status + ') ' + String(m).slice(0, 220)); err.status = r.status; throw err; }

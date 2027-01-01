@@ -1,6 +1,7 @@
 /* Core: saved progress, helpers, scheduling, readiness and the study plan. */
 "use strict";
 const KEY = 'bigdata-quest-v1';
+const ONLINE = typeof location !== 'undefined' && location.protocol === 'https:'; /* the GitHub site: no PDFs and no local helper there */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>');
@@ -16,7 +17,7 @@ const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 360
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const half = x => (Math.round(x * 10) / 10).toString();
 
-const FRESH = { v: 1, xp: 0, name: '', q: {}, c: {}, scn: {}, draft: {}, mocks: [], mock: null, badges: {}, days: {}, read: {}, dump: {}, seq: {}, pair: {}, calc: { n: 0, ok: 0 }, exam: '2027-01-04', start: '', mins: 120, tick: {}, sure: true, music: false, sfx: true, mv: 35, fv: 60, theme: 'auto', best: { mara: 0, battle: 0 } };
+const FRESH = { v: 1, xp: 0, name: '', q: {}, c: {}, scn: {}, draft: {}, mocks: [], mock: null, badges: {}, days: {}, read: {}, dump: {}, seq: {}, pair: {}, calc: { n: 0, ok: 0 }, exam: '2027-01-04', start: '', mins: 120, tick: {}, sure: true, music: false, sfx: true, mv: 35, fv: 60, theme: 'auto', best: { mara: 0, battle: 0 }, tt: {}, st: 0, ep: 0 };
 function clean(o) { /* accept only the expected shape, so a damaged backup cannot break the site */
  const s = JSON.parse(JSON.stringify(FRESH)); if (!o || typeof o !== 'object') o = {};
  for (const k in FRESH) if (o[k] !== undefined && o[k] !== null && typeof o[k] === typeof (FRESH[k] === null ? o[k] : FRESH[k]) && Array.isArray(o[k]) === Array.isArray(FRESH[k] === null ? o[k] : FRESH[k])) s[k] = o[k];
@@ -25,7 +26,7 @@ function clean(o) { /* accept only the expected shape, so a damaged backup canno
 }
 let S; try { S = clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { S = clean(null); }
 let saveBad = false;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveBad = false; } catch (e) { if (!saveBad) { saveBad = true; setTimeout(() => toast('Your browser is not saving progress. Use Backup in Settings.'), 0); } } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveBad = false; if (typeof SYNC !== 'undefined') SYNC.dirty(); } catch (e) { if (!saveBad) { saveBad = true; setTimeout(() => toast('Your browser is not saving progress. Use Backup in Settings.'), 0); } } }
 
 const T = Object.fromEntries(BQ.TOPICS.map(t => [t.id, t])), TID = BQ.TOPICS.map(t => t.id);
 const TIER = { vital: 'Very important', important: 'Important', listed: 'On the exam list', scan: 'Scan only' };
@@ -63,7 +64,7 @@ function answered(id, ok, sure) {
  if (ok) { x.k++; x.r = Math.min(5, x.r + (sure === false ? 0 : 1)) || 1; d.ok++; } else { x.r = 0; x.w++; if (sure) x.h = (x.h || 0) + 1; }
  x.due = dnum(today()) + (ok ? nextGap(x.r) : 0); x.at = Date.now(); save();
 }
-function cardDone(i, g) { const x = S.c[i] || (S.c[i] = { r: 0, n: 0 }); x.n++; if (g === 0) x.r = 0; else x.r = Math.min(5, x.r + g); x.due = dnum(today()) + (g === 0 ? 0 : nextGap(x.r)); dayLog().q++; save(); }
+function cardDone(i, g) { const x = S.c[i] || (S.c[i] = { r: 0, n: 0 }); x.n++; if (g === 0) x.r = 0; else x.r = Math.min(5, x.r + g); x.due = dnum(today()) + (g === 0 ? 0 : nextGap(x.r)); x.at = Date.now(); dayLog().q++; save(); }
 
 /* How ready is each topic? Questions count 40%, scenario answers 60%, because the exam is all scenarios. */
 function ready(t) {
@@ -129,5 +130,5 @@ function buildPlan() {
 /* Slide references such as "L04 s20" open the PDF at that page. The PDFs live next to this folder, in 01_Lecture_Slides. */
 const DECKS = ['', 'L01_Introduction_to_Module', 'L02_Big_Data_Introduction', 'L03_Overview_of_Big_Data_Technologies', 'L04_Hadoop_Big_Data_Solution', 'L05_Apache_HBase', 'L06_Apache_Spark', 'L07_Apache_Hive', 'L08_Apache_Pig', 'L09_Apache_Impala', 'L10_Big_Data_and_Machine_Learning', 'L11_Big_Data_Analytic_Tools', 'L12_End_to_End_Architecture', 'L13_Trends_and_Future_Directions', 'L14_Course_Review'];
 const slideUrl = (l, p) => (typeof location !== 'undefined' && location.protocol === 'file:' ? '../01_Lecture_Slides/' : 'slides/') + DECKS[l] + '.pdf#page=' + p;
-function slides(src, lec) { let l = +lec || 0; return esc(src).replace(/(?:L(\d+) )?s(\d+)(?:-\d+)?/g, (m, a, p) => { if (a) l = +a; return DECKS[l] ? `<a class="slide" href="${slideUrl(l, p)}" target="_blank" rel="noopener" title="Open the slide">${m}</a>` : m; }); }
+function slides(src, lec) { let l = +lec || 0; return esc(src).replace(/(?:L(\d+) )?s(\d+)(?:-\d+)?/g, (m, a, p) => { if (a) l = +a; return DECKS[l] && !ONLINE ? `<a class="slide" href="${slideUrl(l, p)}" target="_blank" rel="noopener" title="Open the slide">${m}</a>` : m; }); }
 function toast(m) { const b = $('toasts'); if (!b) return; const e = document.createElement('div'); e.className = 'toast'; e.textContent = m; b.appendChild(e); setTimeout(() => e.classList.add('out'), 3200); setTimeout(() => e.remove(), 3700); }

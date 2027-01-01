@@ -1,0 +1,15 @@
+# keys and private files: never upload
+.env
+.env.*
+*.key
+*.pem
+*secret*
+*apikey*
+big-data-quest-backup-*.json
+
+# lecture files belong to the university
+*.pdf
+
+__pycache__/
+*.pyc
+*.log

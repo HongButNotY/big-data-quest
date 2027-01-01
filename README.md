@@ -18,6 +18,10 @@ Marking by code always works. AI marking is off until you turn it on in the site
 
 **API keys stay on your own computer.** You type the key in the site and your browser keeps it, only until you close the tab unless you tick "Remember". It is sent only to the AI service you choose. Never put a key in these files.
 
+## Lecture slides
+
+The lecture PDFs are not in this repo because they belong to the university. If you have them, put them in a folder named `01_Lecture_Slides` next to this one, and the slide links will open them.
+
 ## Check after a change
 
 ```

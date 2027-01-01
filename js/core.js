@@ -126,4 +126,8 @@ function buildPlan() {
  }
  return out;
 }
+/* Slide references such as "L04 s20" open the PDF at that page. The PDFs live next to this folder, in 01_Lecture_Slides. */
+const DECKS = ['', 'L01_Introduction_to_Module', 'L02_Big_Data_Introduction', 'L03_Overview_of_Big_Data_Technologies', 'L04_Hadoop_Big_Data_Solution', 'L05_Apache_HBase', 'L06_Apache_Spark', 'L07_Apache_Hive', 'L08_Apache_Pig', 'L09_Apache_Impala', 'L10_Big_Data_and_Machine_Learning', 'L11_Big_Data_Analytic_Tools', 'L12_End_to_End_Architecture', 'L13_Trends_and_Future_Directions', 'L14_Course_Review'];
+const slideUrl = (l, p) => (typeof location !== 'undefined' && location.protocol === 'file:' ? '../01_Lecture_Slides/' : 'slides/') + DECKS[l] + '.pdf#page=' + p;
+function slides(src, lec) { let l = +lec || 0; return esc(src).replace(/(?:L(\d+) )?s(\d+)(?:-\d+)?/g, (m, a, p) => { if (a) l = +a; return DECKS[l] ? `<a class="slide" href="${slideUrl(l, p)}" target="_blank" rel="noopener" title="Open the slide">${m}</a>` : m; }); }
 function toast(m) { const b = $('toasts'); if (!b) return; const e = document.createElement('div'); e.className = 'toast'; e.textContent = m; b.appendChild(e); setTimeout(() => e.classList.add('out'), 3200); setTimeout(() => e.remove(), 3700); }

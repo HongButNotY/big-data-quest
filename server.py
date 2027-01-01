@@ -10,6 +10,7 @@ below, add its host name (one per line) to allowed_hosts.txt next to this file.
 """
 import http.client
 import os
+import re
 import select
 import socket
 import ssl
@@ -29,6 +30,8 @@ CLOUD = {
     "api.groq.com", "api.mistral.ai", "api.deepseek.com", "api.x.ai", "api.together.xyz",
 }
 PASS_HEADERS = ("content-type", "authorization", "x-api-key", "anthropic-version")
+SLIDES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "01_Lecture_Slides")
+SLIDE = re.compile(r"/slides/(L\d\d_[A-Za-z_]+\.pdf)")
 HIDDEN = {"server.py", "allowed_hosts.txt", "start.bat"}
 
 
@@ -137,6 +140,13 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/ai-proxy/"):
             return self._proxy(None)
         super().do_GET()
+
+    def translate_path(self, path):
+        """/slides/NAME.pdf shows a lecture PDF from the folder next to this one. Nothing else outside is shown."""
+        m = SLIDE.fullmatch(unquote(path.split("?")[0].split("#")[0]))
+        if m:
+            return os.path.join(SLIDES, m.group(1))
+        return super().translate_path(path)
 
     def send_head(self):
         """Used for GET and HEAD: never show the helper's own files."""

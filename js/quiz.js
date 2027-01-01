@@ -52,15 +52,18 @@ function endQuiz() {
  Q.missed = bad.map(x => x.id);
 }
 ACT.redo = () => startQuiz('redo', shuffle(Q.missed), { title: 'Missed questions', topics: Q.topics });
+/* Topic buttons, shown on Home, the scenario list and the mistake bank. */
+const topicBar = note => `<div class="tfil" role="group" aria-label="Filter questions by topic"><b>Topics</b><div class="chips"><button class="chip" data-a="tf" data-v="0" aria-pressed="${!TF.length}">All topics</button>${TID.filter(t => Object.values(MCQ).some(q => q.t === t) || scnFor(t).length).map(t => `<button class="chip" data-a="tf" data-v="${t}" aria-pressed="${TF.includes(t)}">L${t} ${esc(T[t].short)}</button>`).join('')}</div>${note ? `<p class="note">${note}</p>` : ''}</div>`;
+ACT.tf = v => { toggleTF(+v); const y = scrollY; VIEWS[VIEW[0]](VIEW[1]); scrollTo(0, y); const b = document.querySelector(`[data-a="tf"][data-v="${v}"]`); if (b) b.focus({ preventScroll: true }); };
 VIEWS.study = t => startQuiz('study', smartPick(10, [+t]), { title: 'L' + t + ' ' + T[t].name, topics: [+t] });
-VIEWS.smart = () => startQuiz('smart', smartPick(10), { title: 'Smart practice' });
-VIEWS.fixmist = () => startQuiz('mist', mistakes().slice(0, 12), { title: 'Fix your mistakes' });
-VIEWS.battle = () => { const b = pick(BOSSES), ts = [2, 4, 5, 10]; startQuiz('battle', smartPick(25, ts), { hp: 5, bhp: 12, bmax: 12, boss: b[0], time: 25, topics: ts }); SND.setIntensity(1); };
-VIEWS.marathon = () => { startQuiz('marathon', smartPick(40), { hp: 3, time: () => Math.max(10, 25 - Math.floor(Q ? Q.ok / 4 : 0)) }); SND.setIntensity(1); };
+VIEWS.smart = () => startQuiz('smart', smartPick(10, tfOr()), { title: 'Smart practice' + (TF.length ? ': ' + tfName() : ''), topics: tfOr() });
+VIEWS.fixmist = () => startQuiz('mist', mistakes().filter(id => inTF(MCQ[id].t)).slice(0, 12), { title: 'Fix your mistakes' + (TF.length ? ': ' + tfName() : '') });
+VIEWS.battle = () => { const b = pick(BOSSES), ts = tfOr([2, 4, 5, 10]); startQuiz('battle', smartPick(25, ts), { hp: 5, bhp: 12, bmax: 12, boss: b[0], time: 25, topics: ts }); SND.setIntensity(1); };
+VIEWS.marathon = () => { startQuiz('marathon', smartPick(40, tfOr()), { hp: 3, topics: tfOr(), time: () => Math.max(10, 25 - Math.floor(Q ? Q.ok / 4 : 0)) }); SND.setIntensity(1); };
 VIEWS.mistakes = () => {
- const m = mistakes(), lv = q => { const w = S.q[q].w; return w >= 5 ? 5 : w; }, N = ['', 'Slip', 'Shaky', 'Trouble', 'Nemesis', 'Boss']; SND.play('study');
- const sw = Object.entries(S.scn).map(([id, a]) => [id, a[a.length - 1]]).filter(([id, x]) => SCN[id] && x.s < 6).sort((a, b) => a[1].s - b[1].s);
- app(`${back()}<h2 class="sec">Mistake bank</h2><p class="note">A question leaves this list after you get it right twice in a row. Ones you were sure about come first.</p>${m.length ? `<div class="row"><button class="go" data-a="go" data-v="fixmist">Practise ${plural(Math.min(12, m.length), 'mistake')}</button></div>` : '<div class="panel">No MCQ mistakes waiting. Do a practice set to find some.</div>'}
+ const m = mistakes().filter(id => inTF(MCQ[id].t)), lv = q => { const w = S.q[q].w; return w >= 5 ? 5 : w; }, N = ['', 'Slip', 'Shaky', 'Trouble', 'Nemesis', 'Boss']; SND.play('study');
+ const sw = Object.entries(S.scn).map(([id, a]) => [id, a[a.length - 1]]).filter(([id, x]) => SCN[id] && x.s < 6 && SCN[id].t.some(inTF)).sort((a, b) => a[1].s - b[1].s);
+ app(`${back()}<h2 class="sec">Mistake bank</h2><p class="note">A question leaves this list after you get it right twice in a row. Ones you were sure about come first.</p>${topicBar()}${m.length ? `<div class="row"><button class="go" data-a="go" data-v="fixmist">Practise ${plural(Math.min(12, m.length), 'mistake')}</button></div>` : '<div class="panel">No MCQ mistakes waiting' + (TF.length ? ' for these topics' : '') + '. Do a practice set to find some.</div>'}
  ${sw.length ? `<h3 class="sec">Scenario questions to redo</h3><div class="chips">${sw.map(([id, x]) => `<button class="chip" data-a="go" data-v="q:${id}">${esc(SCN[id].title)} · ${half(x.s)}/8</button>`).join('')}</div>` : ''}
  ${m.length ? `<ul class="bklist">${m.map(id => { const q = MCQ[id], x = S.q[id]; return `<li class="lv${lv(id)}"><div class="bkbadge fl${lv(id)}"><b>${x.w}</b><small>${N[lv(id)]}</small></div><div class="bkbody"><span class="tag">L${q.t} ${esc(T[q.t].short)}</span>${x.h ? ' <span class="tag ip">You were sure</span>' : ''}<p class="bkq">${esc(q.q)}</p><details><summary>Show the answer</summary><p class="bka">${esc(q.a)}</p><p>${esc(q.e)} (${esc(q.s)})</p></details></div></li>`; }).join('')}</ul>` : ''}`);
 };

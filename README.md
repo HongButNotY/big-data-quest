@@ -20,6 +20,10 @@ Marking by code always works. AI marking is off until you turn it on in the site
 
 **API keys stay on your own computer.** You type the key in the site and your browser keeps it, only until you close the tab unless you tick "Remember". It is sent only to the AI service you choose. Never put a key in these files.
 
+## Topic filter
+
+Pick one or more lectures with the topic buttons on Home, in the scenario list or in the mistake bank. Practice sets, scenario questions, mistakes, flashcards, confused pairs and games then use only those. The mock exam always covers the full paper.
+
 ## Login (optional)
 
 Signing in with Google copies your scores, marks, past mock exams, plan and settings to your own private save, so they follow you to other devices. Without login, everything stays in your browser. API keys and unfinished answers are never sent.

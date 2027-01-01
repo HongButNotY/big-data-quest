@@ -1,6 +1,6 @@
 /* Keeps the whole site in the browser, so it opens fast and works offline.
    sw.js is made by: node tools/make_cache.js   Edit sw.template.js, not sw.js. */
-const VERSION = 'bdq-site-61af6997af6b', FONTS = 'bdq-fonts';
+const VERSION = 'bdq-site-374ea5370eea', FONTS = 'bdq-fonts';
 const FILES = ["./","index.html","css/app.css","css/template.css","data/cards.js","data/mcq_02_03.js","data/mcq_04.js","data/mcq_05.js","data/mcq_06_09.js","data/mcq_10.js","data/mcq_11_13.js","data/scenarios_a.js","data/scenarios_b.js","data/topics.js","js/ai.js","js/app.js","js/audio.js","js/core.js","js/drills.js","js/marker.js","js/quiz.js","js/scenario.js","js/start.js","js/sync.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 /* Other sites on the same address have caches too, so only remove old ones that are ours. */

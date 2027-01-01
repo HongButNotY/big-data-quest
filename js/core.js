@@ -33,6 +33,10 @@ const TIER = { vital: 'Very important', important: 'Important', listed: 'On the 
 const MCQ = {}; for (const t in BQ.MCQ) BQ.MCQ[t].forEach((r, i) => { const id = t + '.' + i; MCQ[id] = { id, t: +t, d: r[0], q: r[1], a: r[2], w: r[3], e: r[4], s: r[5] }; });
 const byTopic = t => Object.values(MCQ).filter(q => q.t === t);
 const SCN = Object.fromEntries(BQ.SCN.map(s => [s.id, s]));
+/* Topic filter for every question mode. Empty means all topics. It lasts until the tab is closed. */
+let TF = (() => { try { return JSON.parse(sessionStorage.getItem('bigdata-quest-topics') || '[]').filter(t => TID.includes(t)); } catch (e) { return []; } })();
+const inTF = t => !TF.length || TF.includes(t), tfOr = d => TF.length ? TF.slice() : d, tfName = () => TF.map(t => 'L' + t).join(', ');
+function toggleTF(t) { TF = !t ? [] : TF.includes(t) ? TF.filter(x => x !== t) : TF.concat(t).sort((a, b) => a - b); try { sessionStorage.setItem('bigdata-quest-topics', JSON.stringify(TF)); } catch (e) { } }
 const scnFor = t => BQ.SCN.filter(s => s.t.includes(t));
 const RANKS = [[0, 'Intern'], [200, 'Data Collector'], [600, 'Pipeline Builder'], [1200, 'Cluster Operator'], [2200, 'HBase Architect'], [3600, 'ML Engineer'], [5500, 'Chief Data Officer']];
 const rank = () => { let i = 0; while (RANKS[i + 1] && S.xp >= RANKS[i + 1][0]) i++; const a = RANKS[i][0], b = RANKS[i + 1] ? RANKS[i + 1][0] : a; return { i: i + 1, n: RANKS[i][1], p: b > a ? (S.xp - a) / (b - a) : 1, next: b }; };
@@ -82,7 +86,7 @@ function smartPick(n, topics) {
  return shuffle(sc.sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]));
 }
 const mistakes = () => Object.keys(S.q).filter(id => MCQ[id] && S.q[id].w && S.q[id].r < 2).sort((a, b) => (S.q[b].h || 0) - (S.q[a].h || 0) || S.q[b].w - S.q[a].w);
-const dueCards = () => { const d = BQ.CARDS.map((c, i) => i).filter(i => due(S.c[i])); const n = BQ.CARDS.map((c, i) => i).filter(i => !S.c[i]); n.sort((a, b) => T[BQ.CARDS[b][0]].w - T[BQ.CARDS[a][0]].w); return shuffle(d).concat(n); };
+const dueCards = () => { const a = BQ.CARDS.map((c, i) => i).filter(i => inTF(BQ.CARDS[i][0])), d = a.filter(i => due(S.c[i])), n = a.filter(i => !S.c[i]); n.sort((a, b) => T[BQ.CARDS[b][0]].w - T[BQ.CARDS[a][0]].w); return shuffle(d).concat(n); };
 const weakest = (list) => list.slice().sort((a, b) => T[b].w * (1 - ready(b).all) - T[a].w * (1 - ready(a).all))[0];
 
 /* Day-by-day plan. Learn the heavy topics first, come back to each one on later days, then move to full papers. */
